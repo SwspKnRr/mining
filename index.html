@@ -95,6 +95,16 @@ table.hist{width:100%;border-collapse:collapse;font-size:12px;background:#fff9df
 .run-row .no{opacity:.6;min-width:44px}
 .run-row .key{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .run-row .val{font-weight:900}
+.dist-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+.dist-head .hist-sub{margin:0}
+.dist-head select{font:inherit;font-size:12px;font-weight:900;padding:5px 6px;border:3px solid #263c35;background:#fff9df;color:#17251c;max-width:100%}
+.dist{background:#fff9df;border:3px solid #a79f7c;padding:8px;margin-bottom:12px;max-height:260px;overflow:auto}
+.dist-row{display:flex;align-items:center;gap:10px;font-size:12px;padding:3px 0}
+.dist-row .dv{min-width:56px;font-weight:900;text-align:right}
+.dist-row .dc{min-width:52px;text-align:right}
+.dist-row .dbar{flex:1;height:12px;background:#e8e1c2;border:1px solid #c4bb97}
+.dist-row .dbar i{display:block;height:100%;background:#4e7b43}
+.dist-row .dp{min-width:48px;text-align:right;opacity:.7}
 .chip{font-size:10px;background:#e6dcae;padding:1px 5px;margin-left:4px;font-weight:900}
 footer{text-align:center;color:#eaf2cf;font-size:11px;margin:26px 0 0;text-shadow:1px 1px #263c35}
 @media(max-width:760px){#app{padding:14px 10px 28px}.layout{grid-template-columns:1fr}.panel{padding:14px}.cards{gap:8px}.action{padding:10px}.stats .stat{padding:8px}.stat b{font-size:19px}}
@@ -157,7 +167,7 @@ const data={
  C:{name:"폭탄 사용",time:23,p:.25,reward:50},
  D:{name:"거래소 거래",time:31,p:1,reward:30}
 };
-let plan=[],locked=false,history=[],runNo=0;
+let plan=[],locked=false,history=[],runNo=0,distKey="";
 const $=id=>document.getElementById(id);
 const planKey=()=>plan.join("→");
 function totals(){
@@ -176,6 +186,7 @@ function stepLine(s,i){
 }
 function record(total,quick){
  history.push({n:++runNo,key:planKey(),total,expected:totals().expected,quick});
+ if(distKey!=="__all")distKey=planKey();
 }
 function canRun(){return !locked&&plan.length&&totals().time<=100;}
 function render(){
@@ -202,7 +213,17 @@ function renderHistory(){
  const cur=planKey();
  const rows=[...groups.values()].sort((a,b)=>b.last-a.last).map(g=>`<tr class="${g.key===cur?"current":""}"><td>${g.key}</td><td>${g.count}</td><td>${(g.sum/g.count).toFixed(1)}</td><td>${g.expected.toFixed(1)}</td><td>${g.min}</td><td>${g.max}</td></tr>`).join("");
  const recent=history.slice(-200).reverse().map(h=>`<div class="run-row"><span class="no">#${h.n}</span><span class="key">${h.key}${h.quick?'<span class="chip">빠른</span>':''}</span><span class="val">${h.total}개</span></div>`).join("");
- body.innerHTML=`<div class="hist-sub">전략별 요약 · 총 ${history.length}회 실행</div><div class="hist-wrap"><table class="hist"><thead><tr><th>전략</th><th>실행</th><th>실제 평균</th><th>기대값</th><th>최저</th><th>최고</th></tr></thead><tbody>${rows}</tbody></table></div><div class="hist-sub">최근 실행${history.length>200?" (최근 200회만 표시)":""}</div><div class="log">${recent}</div>`;
+ const keys=[...groups.values()].sort((a,b)=>b.last-a.last).map(g=>g.key);
+ if(distKey!=="__all"&&!groups.has(distKey))distKey=groups.has(cur)?cur:keys[0];
+ const pool=distKey==="__all"?history:history.filter(h=>h.key===distKey);
+ const counts=new Map();pool.forEach(h=>counts.set(h.total,(counts.get(h.total)||0)+1));
+ const maxC=Math.max(...counts.values());
+ const distRows=[...counts.entries()].sort((a,b)=>a[0]-b[0]).map(([v,c])=>`<div class="dist-row"><span class="dv">${v}개</span><span class="dc">${c}번</span><span class="dbar"><i style="width:${(c/maxC*100).toFixed(1)}%"></i></span><span class="dp">${(c/pool.length*100).toFixed(1)}%</span></div>`).join("");
+ const opts=keys.map(k=>`<option value="${k}"${k===distKey?" selected":""}>${k}${k===cur?" (현재)":""}</option>`).join("")+`<option value="__all"${distKey==="__all"?" selected":""}>전체 기록</option>`;
+ body.innerHTML=`<div class="hist-sub">전략별 요약 · 총 ${history.length}회 실행</div><div class="hist-wrap"><table class="hist"><thead><tr><th>전략</th><th>실행</th><th>실제 평균</th><th>기대값</th><th>최저</th><th>최고</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div class="dist-head"><span class="hist-sub">다이아 개수별 횟수 · ${pool.length}회 중</span><select id="distSel" aria-label="분포를 볼 전략">${opts}</select></div><div class="dist">${distRows}</div>
+ <div class="hist-sub">최근 실행${history.length>200?" (최근 200회만 표시)":""}</div><div class="log">${recent}</div>`;
+ $("distSel").onchange=e=>{distKey=e.target.value;renderHistory();};
 }
 document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{
  if(locked)return;const k=b.dataset.action;
