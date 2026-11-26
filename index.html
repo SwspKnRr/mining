@@ -32,8 +32,8 @@ header p{margin:0;font-weight:700}
 .action strong{font-size:12px}
 .action button,.controls button,.primary,.secondary{font:inherit;font-weight:900;border:3px solid #263c35;padding:10px 12px;cursor:pointer;box-shadow:3px 3px 0 #263c35;transition:transform .08s}
 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #263c35}
+button:disabled{opacity:.45;cursor:not-allowed}
 .action button{width:100%;background:#e6dcae;color:#17251c}
-.action button:disabled{opacity:.45;cursor:not-allowed}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
 .stat{background:#fff9df;border:3px solid #a79f7c;padding:10px}
 .stat span{display:block;font-size:10px;font-weight:900;opacity:.75;margin-bottom:5px}
@@ -48,6 +48,9 @@ button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #263c35}
 .controls{display:flex;gap:8px;flex-wrap:wrap}
 .primary{background:#4e7b43;color:white;flex:1;min-width:140px}
 .secondary{background:#e6dcae;color:#17251c}
+.batch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:12px;font-weight:900}
+.batch input{width:76px;font:inherit;font-weight:900;padding:8px;border:3px solid #263c35;background:#fff9df;color:#17251c}
+.batch .secondary{padding:8px 10px}
 .notice{font-size:11px;line-height:1.6;margin:12px 0 0;opacity:.8}
 .result{margin-top:16px;display:none}
 .result.show{display:block}
@@ -79,6 +82,20 @@ button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #263c35}
 .log div{padding:6px 0;border-bottom:1px solid #d5cba7}
 .win{color:#2e783b;font-weight:900}.fail{color:#b24738;font-weight:900}
 .rules{margin-top:16px;background:#e8e1c2;border:3px solid #a79f7c;padding:12px;font-size:12px;line-height:1.7}
+.history{margin-top:16px}
+.history .result-head .secondary{padding:7px 10px;font-size:12px}
+.hist-wrap{overflow:auto;margin-bottom:12px}
+table.hist{width:100%;border-collapse:collapse;font-size:12px;background:#fff9df;border:3px solid #a79f7c}
+.hist th,.hist td{padding:7px 8px;text-align:right;border-bottom:1px solid #d5cba7;white-space:nowrap}
+.hist th{background:#e8e1c2;font-size:11px}
+.hist th:first-child,.hist td:first-child{text-align:left}
+.hist tr.current td{background:#dce8cb;font-weight:900}
+.hist-sub{font-size:12px;font-weight:900;margin:4px 0 6px}
+.run-row{display:flex;gap:10px;align-items:baseline}
+.run-row .no{opacity:.6;min-width:44px}
+.run-row .key{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run-row .val{font-weight:900}
+.chip{font-size:10px;background:#e6dcae;padding:1px 5px;margin-left:4px;font-weight:900}
 footer{text-align:center;color:#eaf2cf;font-size:11px;margin:26px 0 0;text-shadow:1px 1px #263c35}
 @media(max-width:760px){#app{padding:14px 10px 28px}.layout{grid-template-columns:1fr}.panel{padding:14px}.cards{gap:8px}.action{padding:10px}.stats .stat{padding:8px}.stat b{font-size:19px}}
 @media(prefers-color-scheme:dark){:root{--panel:#e9e3c9;--ink:#18251c}#app{background:linear-gradient(#9fd5e0 0 42%,#7ca65c 42% 47%,#344f38 47%)}}
@@ -95,7 +112,7 @@ footer{text-align:center;color:#eaf2cf;font-size:11px;margin:26px 0 0;text-shado
 <div class="layout">
 <section class="panel">
 <h2>01 / 행동 선택</h2>
-<p class="intro">행동을 눌러 계획에 추가해. 계획을 확정하면 중간에 바꿀 수 없어. 제한 시간은 100시간이야.</p>
+<p class="intro">행동을 눌러 계획에 추가해. 실행 중에는 계획을 바꿀 수 없어. 제한 시간은 100시간이야.</p>
 <div class="cards">
 <div class="action"><div class="top"><h3>A. 동굴 탐험</h3><span class="tag">80% 성공</span></div><p>13시간 소요<br><strong>성공 보상: 다이아 8개</strong></p><button data-action="A">+ 계획에 추가</button></div>
 <div class="action"><div class="top"><h3>B. 직접 땅 파기</h3><span class="tag">60% 성공</span></div><p>7시간 소요<br><strong>성공 보상: 다이아 12개</strong></p><button data-action="B">+ 계획에 추가</button></div>
@@ -113,15 +130,20 @@ footer{text-align:center;color:#eaf2cf;font-size:11px;margin:26px 0 0;text-shado
 </div>
 <div class="plan-list" id="plan"><div class="empty">아직 계획이 없어.<br>왼쪽에서 행동을 추가해.</div></div>
 <div class="controls"><button class="primary" id="start">작전 확정 및 실행</button><button class="secondary" id="clear">계획 초기화</button></div>
-<p class="notice">기대 다이아는 각 행동의 성공 확률을 반영한 평균값이야. 실제 결과는 무작위라서 기대값보다 많거나 적을 수 있어.</p>
+<div class="batch"><label for="batchN">빠른 반복</label><input type="number" id="batchN" value="10" min="1" max="10000" step="1"><button class="secondary" id="batch">회 즉시 실행</button></div>
+<p class="notice">기대 다이아는 각 행동의 성공 확률을 반영한 평균값이야. 실제 결과는 무작위라서 기대값보다 많거나 적을 수 있어. 빠른 반복은 애니메이션 없이 같은 전략을 여러 번 돌려.</p>
 <div class="result" id="result">
 <div class="result-head"><h2>03 / 작전 결과</h2><div class="big" id="total">0</div></div>
 <div id="summary" class="intro"></div>
 <div class="log" id="log"></div>
-<button class="secondary" id="again" style="margin-top:12px;width:100%">새 작전 계획하기</button>
+<div class="controls" style="margin-top:12px"><button class="primary" id="rerun">같은 전략으로 다시 실행</button><button class="secondary" id="again">새 작전 계획하기</button></div>
 </div>
 </section>
 </div>
+<section class="panel history">
+<div class="result-head"><h2>04 / 임시 기록</h2><button class="secondary" id="clearHistory">기록 지우기</button></div>
+<div id="historyBody"><div class="empty">아직 실행 기록이 없어.<br>작전을 실행하면 여기에 쌓여. (새로고침하면 사라져)</div></div>
+</section>
 <footer>BLOCKY WORLD · DIAMOND HUNT · 당신의 작전은?</footer>
 </div>
 </div>
@@ -135,58 +157,107 @@ const data={
  C:{name:"폭탄 사용",time:23,p:.25,reward:50},
  D:{name:"거래소 거래",time:31,p:1,reward:30}
 };
-let plan=[],locked=false;
+let plan=[],locked=false,history=[],runNo=0;
 const $=id=>document.getElementById(id);
+const planKey=()=>plan.join("→");
 function totals(){
  const time=plan.reduce((s,k)=>s+data[k].time,0);
  let a=0,expected=0;
  plan.forEach(k=>{let reward=data[k].reward;if(k==="C"&&a>=2)reward=80;expected+=data[k].p*reward;if(k==="A")a++;});
  return {time,expected};
 }
+function simulate(){
+ let total=0,a=0;const steps=[];
+ plan.forEach(k=>{const d=data[k],boost=k==="C"&&a>=2,reward=boost?80:d.reward,success=Math.random()<d.p;if(success)total+=reward;if(k==="A")a++;steps.push({k,d,boost,reward,success});});
+ return {total,steps};
+}
+function stepLine(s,i){
+ return `<div><strong>${i+1}. ${s.k} · ${s.d.name}</strong> — ${s.success?`<span class="win">성공 +${s.reward}개</span>`:'<span class="fail">실패 +0개</span>'}${s.boost?' <small>(A 2회 완료 보너스)</small>':''}</div>`;
+}
+function record(total,quick){
+ history.push({n:++runNo,key:planKey(),total,expected:totals().expected,quick});
+}
+function canRun(){return !locked&&plan.length&&totals().time<=100;}
 function render(){
  const t=totals();$("time").textContent=t.time;$("count").textContent=plan.length;$("expected").textContent=t.expected.toFixed(1);
  document.querySelectorAll("[data-action]").forEach(b=>{b.disabled=locked||t.time+data[b.dataset.action].time>100;});
- $("clear").disabled=locked;$("start").disabled=locked||!plan.length||t.time>100;
+ const ok=canRun();
+ $("clear").disabled=locked;$("start").disabled=!ok;$("rerun").disabled=!ok;$("batch").disabled=!ok;$("again").disabled=locked;$("clearHistory").disabled=locked||!history.length;
  const el=$("plan");
  if(!plan.length){el.innerHTML='<div class="empty">아직 계획이 없어.<br>왼쪽에서 행동을 추가해.</div>';return;}
  el.innerHTML="";
  plan.forEach((k,i)=>{
  const item=document.createElement("div");item.className="plan-item";
  item.innerHTML=`<span class="letter">${k}</span><span class="name">${i+1}. ${data[k].name} · ${data[k].time}시간</span><button aria-label="삭제">삭제</button>`;
- item.querySelector("button").onclick=()=>{if(!locked){plan.splice(i,1);render();}};
+ item.querySelector("button").disabled=locked;
+ item.querySelector("button").onclick=()=>{if(!locked){plan.splice(i,1);$("result").classList.remove("show");render();renderHistory();}};
  el.appendChild(item);
  });
 }
+function renderHistory(){
+ const body=$("historyBody");
+ if(!history.length){body.innerHTML='<div class="empty">아직 실행 기록이 없어.<br>작전을 실행하면 여기에 쌓여. (새로고침하면 사라져)</div>';return;}
+ const groups=new Map();
+ history.forEach(h=>{let g=groups.get(h.key);if(!g){g={key:h.key,count:0,sum:0,min:Infinity,max:-Infinity,expected:h.expected,last:0};groups.set(h.key,g);}g.count++;g.sum+=h.total;g.min=Math.min(g.min,h.total);g.max=Math.max(g.max,h.total);g.last=h.n;});
+ const cur=planKey();
+ const rows=[...groups.values()].sort((a,b)=>b.last-a.last).map(g=>`<tr class="${g.key===cur?"current":""}"><td>${g.key}</td><td>${g.count}</td><td>${(g.sum/g.count).toFixed(1)}</td><td>${g.expected.toFixed(1)}</td><td>${g.min}</td><td>${g.max}</td></tr>`).join("");
+ const recent=history.slice(-200).reverse().map(h=>`<div class="run-row"><span class="no">#${h.n}</span><span class="key">${h.key}${h.quick?'<span class="chip">빠른</span>':''}</span><span class="val">${h.total}개</span></div>`).join("");
+ body.innerHTML=`<div class="hist-sub">전략별 요약 · 총 ${history.length}회 실행</div><div class="hist-wrap"><table class="hist"><thead><tr><th>전략</th><th>실행</th><th>실제 평균</th><th>기대값</th><th>최저</th><th>최고</th></tr></thead><tbody>${rows}</tbody></table></div><div class="hist-sub">최근 실행${history.length>200?" (최근 200회만 표시)":""}</div><div class="log">${recent}</div>`;
+}
 document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{
  if(locked)return;const k=b.dataset.action;
- if(totals().time+data[k].time<=100){plan.push(k);$("result").classList.remove("show");render();}
+ if(totals().time+data[k].time<=100){plan.push(k);$("result").classList.remove("show");render();renderHistory();}
 });
-$("clear").onclick=()=>{if(!locked){plan=[];render();$("result").classList.remove("show");}};
-$("start").onclick=()=>{
- if(locked||!plan.length||totals().time>100)return;
- locked=true;render();
+$("clear").onclick=()=>{if(!locked){plan=[];render();renderHistory();$("result").classList.remove("show");}};
+function startRun(){
+ if(!canRun())return;
+ locked=true;render();$("result").classList.remove("show");
  const mission=$("mission"),fill=$("progressFill"),label=$("progressLabel"),missionText=$("missionText"),missionIcon=$("missionIcon"),missionBox=$("missionBox"),missionTitle=$("missionTitle");
- mission.classList.add("show");let total=0,aCount=0,lines=[],step=0;
+ const sim=simulate();let step=0;
+ missionIcon.className="mission-icon";missionBox.className="mission-box";
+ mission.classList.add("show");
  const runStep=()=>{
-   if(step>=plan.length){
-     missionIcon.className="mission-icon";missionBox.className="mission-box";missionTitle.textContent="작전 완료!";missionText.textContent=`최종 획득 다이아몬드: ${total}개`;fill.style.width="100%";label.textContent="완료";
-     setTimeout(()=>{ $("total").textContent=total+"개";$("summary").textContent=`총 ${totals().time}시간 사용 · ${plan.length}회 실행 · 기대값 ${totals().expected.toFixed(1)}개`;$("log").innerHTML=lines.join("");mission.classList.remove("show");$("result").classList.add("show");$("result").scrollIntoView({behavior:"smooth",block:"nearest"}); },650);
+   if(step>=sim.steps.length){
+     missionIcon.className="mission-icon";missionBox.className="mission-box";missionTitle.textContent="작전 완료!";missionText.textContent=`최종 획득 다이아몬드: ${sim.total}개`;fill.style.width="100%";label.textContent="완료";
+     setTimeout(()=>{
+       record(sim.total,false);
+       $("total").textContent=sim.total+"개";
+       $("summary").textContent=`#${runNo} · 총 ${totals().time}시간 사용 · ${plan.length}회 실행 · 기대값 ${totals().expected.toFixed(1)}개`;
+       $("log").innerHTML=sim.steps.map(stepLine).join("");
+       mission.classList.remove("show");locked=false;render();renderHistory();
+       $("result").classList.add("show");$("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+     },650);
      return;
    }
-   const k=plan[step],d=data[k],boost=k==="C"&&aCount>=2,reward=boost?80:d.reward,success=Math.random()<d.p;
-   if(success)total+=reward;
-   if(k==="A")aCount++;
-   missionIcon.className="mission-icon";missionBox.className="mission-box";missionTitle.textContent=`${step+1}/${plan.length} · ${d.name}`;
-   missionText.textContent=success?`성공! 다이아몬드 ${reward}개를 발견했어!`:`실패... 이번 행동에서는 다이아몬드를 찾지 못했어.`;
-   missionIcon.classList.add(success?"success":"failure");missionBox.classList.add(success?"outcome-success":"outcome-failure");
-   fill.style.width="0%";label.textContent=`${step+1}/${plan.length} 단계`;
-   lines.push(`<div><strong>${step+1}. ${k} · ${d.name}</strong> — ${success?`<span class="win">성공 +${reward}개</span>`:'<span class="fail">실패 +0개</span>'}${boost?' <small>(A 2회 완료 보너스)</small>':''}</div>`);
+   const s=sim.steps[step];
+   missionIcon.className="mission-icon";missionBox.className="mission-box";missionTitle.textContent=`${step+1}/${sim.steps.length} · ${s.d.name}`;
+   missionText.textContent=s.success?`성공! 다이아몬드 ${s.reward}개를 발견했어!`:`실패... 이번 행동에서는 다이아몬드를 찾지 못했어.`;
+   missionIcon.classList.add(s.success?"success":"failure");missionBox.classList.add(s.success?"outcome-success":"outcome-failure");
+   fill.style.width="0%";label.textContent=`${step+1}/${sim.steps.length} 단계`;
    let progress=0;const timer=setInterval(()=>{progress=Math.min(100,progress+10);fill.style.width=progress+"%";if(progress>=100){clearInterval(timer);step++;setTimeout(runStep,220);}},35);
  };
  runStep();
-};
-$("again").onclick=()=>{plan=[];locked=false;$("result").classList.remove("show");render();window.scrollTo({top:0,behavior:"smooth"});};
-render();
+}
+function batchRun(){
+ if(!canRun())return;
+ let n=Math.floor(Number($("batchN").value));
+ if(!Number.isFinite(n)||n<1)n=1;if(n>10000)n=10000;$("batchN").value=n;
+ const results=[];
+ for(let i=0;i<n;i++){const sim=simulate();record(sim.total,true);results.push({n:runNo,total:sim.total});}
+ const sum=results.reduce((s,r)=>s+r.total,0),min=Math.min(...results.map(r=>r.total)),max=Math.max(...results.map(r=>r.total));
+ $("total").textContent=(sum/n).toFixed(1)+"개";
+ $("summary").textContent=`빠른 반복 ${n}회 완료 · 이번 묶음 평균 ${(sum/n).toFixed(1)}개 · 최저 ${min} · 최고 ${max} · 기대값 ${totals().expected.toFixed(1)}개`;
+ $("log").innerHTML=results.slice(-100).reverse().map(r=>`<div>#${r.n} — <strong>${r.total}개</strong></div>`).join("")+(n>100?`<div><small>최근 100회만 표시</small></div>`:"");
+ render();renderHistory();
+ $("result").classList.add("show");$("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("start").onclick=startRun;
+$("rerun").onclick=startRun;
+$("batch").onclick=batchRun;
+$("batchN").onkeydown=e=>{if(e.key==="Enter")batchRun();};
+$("again").onclick=()=>{if(locked)return;plan=[];$("result").classList.remove("show");render();renderHistory();window.scrollTo({top:0,behavior:"smooth"});};
+$("clearHistory").onclick=()=>{if(locked)return;history=[];runNo=0;render();renderHistory();};
+render();renderHistory();
 </script>
 </body>
 </html>
